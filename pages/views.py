@@ -3,6 +3,7 @@ from django.http import HttpResponseBadRequest
 from django.contrib import messages
 from pages.forms import PostForm
 from pages.models import Post
+from pages.forms import CommentForm
 
 # Create your views here.
 def home(request):
@@ -49,8 +50,27 @@ def post_create(request):
 
 def post_view(request, pk):
     # post = get_object_or_404(Post, pk=pk)
-    post = Post.objects.get(pk=pk)
-    return render(request, 'post_view.html', {'post': post})
+    post = get_object_or_404(Post, pk=pk)
+    comments = post.comments.all().order_by('-created_at')
+
+    if request.method == 'POST':
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.post = post
+            comment.save()
+            messages.success(request, 'Your comment has been added!')
+            return redirect('post_view', pk=post.pk)
+        else:
+            messages.error(request, 'Please correct the errors below.')
+    else:
+        form = CommentForm()
+
+    return render(request, 'post_view.html', {
+        'post': post,
+        'comments': comments,
+        'form': form
+    })
 
 def post_update(request, pk):
     post = get_object_or_404(Post, pk=pk)
